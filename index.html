@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Minha Cidade - Notícias Locais</title>
+  
+  <meta name="description" content="Descubra o que está acontecendo na tua cidade agora. Notícias atualizadas, acontecimentos em tempo real e conexão instantânea com os fatos da sua região." />
+  <meta property="og:title" content="Descubra o que está acontecendo na tua cidade agora" />
+  <meta property="og:description" content="Notícias atualizadas, acontecimentos em tempo real e conexão instantânea com os fatos da sua região." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://saboracaiteria.github.io/minha-cidade-noticias/" />
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Fonte Inter -->
@@ -109,6 +115,11 @@
             placeholder="Buscar assunto..."
             class="w-full bg-transparent text-slate-900 dark:text-slate-100 placeholder-slate-400 text-xs py-1.5 focus:outline-none"
           />
+          <button type="button" id="btnVoice" title="Pesquisar por voz" class="p-2 bg-slate-200 dark:bg-slate-700 hover:bg-blue-100 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-lg transition active:scale-95 shrink-0 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 100-6 3 3 0 000 6z"/>
+            </svg>
+          </button>
           <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition active:scale-95 shrink-0">
             Buscar
           </button>
@@ -798,6 +809,33 @@
     el.btnGps.addEventListener('click', detectCityByGps);
     el.btnModalGps.addEventListener('click', detectCityByGps);
     el.btnTheme.addEventListener('click', toggleTheme);
+
+    const btnVoice = document.getElementById('btnVoice');
+    if (btnVoice) {
+      btnVoice.addEventListener('click', () => {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+          showToast('Seu navegador não suporta pesquisa por voz.');
+          return;
+        }
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'pt-BR';
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+        showToast('Ouvindo... Fale o assunto');
+        recognition.start();
+        recognition.onresult = (event) => {
+          const speechToText = event.results[0][0].transcript;
+          el.searchInput.value = speechToText;
+          state.customSearch = speechToText.trim();
+          renderCategories();
+          showToast(`Buscando por: "${speechToText}"`);
+        };
+        recognition.onerror = () => {
+          showToast('Não foi possível reconhecer a voz. Tente novamente.');
+        };
+      });
+    }
 
     el.searchForm.addEventListener('submit', (e) => {
       e.preventDefault();
