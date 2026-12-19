@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Minha Cidade - Notícias Locais</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Esconde a barra de rolagem nos chips de categoria mantendo o scroll */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased min-h-screen transition-colors duration-200">
+
+  <!-- Barra Superior Fixa -->
+  <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <!-- Logo & Nome -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-4.35-6-10a6 6 0 1112 0c0 5.65-6 10-6 10z"/>
+            <circle cx="12" cy="11" r="2.2" fill="currentColor" stroke="none"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight truncate">Minha Cidade</h1>
+          <button id="btnOpenCityModal" class="flex items-center gap-1 text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline truncate">
+            <span id="currentCityLabel">Carregando cidade...</span>
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Ações do Topo -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnGps" title="Detectar minha cidade via GPS" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition active:scale-95">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v3m0 12v3m9-9h-3M6 12H3m15.364 0a6.364 6.364 0 11-12.728 0 6.364 6.364 0 0112.728 0z"/>
+          </svg>
+        </button>
+        <button id="btnTheme" title="Alternar tema claro/escuro" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition active:scale-95">
+          <svg id="iconSun" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m8.66-9h-1M4.34 12h-1m15.07-6.07l-.71.71M6.34 17.66l-.71.71m12.73 0l-.71-.71M6.34 6.34l-.71-.71M12 7a5 5 0 100 10 5 5 0 000-10z"/>
+          </svg>
+          <svg id="iconMoon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="max-w-5xl mx-auto px-4 py-5 pb-20 space-y-5">
+
+    <!-- Banner de Destaque / Busca -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl p-2 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+      <div class="space-y-2">
+
+        <!-- Botões em destaque para Trocar Cidade ou Usar GPS -->
+
+        <!-- Barra de Pesquisa -->
+      <form id="searchForm" class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 rounded-xl p-1">
+          <div class="pl-2.5 text-slate-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+            </svg>
+          </div>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Buscar assunto..."
+            class="w-full bg-transparent text-slate-800 placeholder-slate-400 text-xs py-1.5 focus:outline-none"
+          />
+          <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition active:scale-95 shrink-0">
+            Buscar
+          </button>
+        </form>
+      </div>
+
+      <!-- Decoração de fundo -->
+    </section>
+
+
+
+
+    <!-- Chips de Categorias -->
+    <a href="https://saboracaiteria.github.io/AI-Coding-IDE/#tagIde" target="_blank" rel="noopener noreferrer"
+       class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-500 text-slate-950 shadow-md shadow-amber-500/25 border-2 border-white dark:border-slate-800 hover:brightness-105 active:scale-[0.99] transition">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-base leading-none">🎮</span>
+        <span class="text-xs font-extrabold uppercase tracking-wide truncate">Crie jogos ou sites gratuitamente</span>
+      </div>
+      <span class="text-[11px] font-black px-2 py-1 rounded-lg bg-slate-950 text-amber-300 shrink-0">Abrir →</span>
+    </a>
+
+    <section class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="categoriesBar">
+      <!-- Preenchido via JS -->
+    </section>
+
+    <!-- Seção de Instagram e TikTok Locais -->
+    <section id="socialSection" class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-pink-500 via-red-500 to-amber-500 flex items-center justify-center text-white text-sm">📱</span>
+          <div>
+            <h3 class="text-sm font-extrabold leading-tight">Instagram e TikTok Locais</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Encontre perfis, notícias e vídeos de <span id="socialCityLabel" class="font-semibold text-slate-700 dark:text-slate-200">sua cidade</span></p>
+          </div>
+        </div>
+      </div>
+
+      <div id="socialLinks" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <!-- Preenchido via JS -->
+      </div>
+    </section>
+
+    <!-- Status / Mensagem de feedback -->
+    <div id="statusBar" class="hidden rounded-2xl px-4 py-3 text-sm font-medium bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-900"></div>
+
+    <!-- Grade de Notícias -->
+    <section id="newsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <!-- Preenchido via JS -->
+    </section>
+
+    <!-- Estado Vazio -->
+    <div id="emptyState" class="hidden text-center py-14 px-4 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 mb-3">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2"/>
+        </svg>
+      </div>
+      <h3 class="text-base font-bold">Nenhuma notícia encontrada</h3>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Tente outro termo de busca ou escolha outra cidade.</p>
+    </div>
+  </main>
+
+  <!-- Modal para Trocar Cidade -->
+  <div id="cityModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold">Escolher cidade</h3>
+        <button id="btnCloseCityModal" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <p class="text-sm text-slate-500 dark:text-slate-400">
+        Digite o nome de qualquer cidade do Brasil para carregar as notícias locais automaticamente.
+      </p>
+
+      <form id="cityForm" class="space-y-3">
+        <input
+          id="cityInput"
+          type="text"
+          placeholder="Ex: São Paulo, Curitiba, Canaã dos Carajás..."
+          class="w-full px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-blue-500 focus:bg-white dark:focus:bg-slate-900 text-sm outline-none transition"
+          required
+        />
+        <div class="flex gap-2">
+          <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm py-3 rounded-2xl transition active:scale-95">
+            Salvar Cidade
+          </button>
+          <button type="button" id="btnModalGps" class="px-4 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-sm py-3 rounded-2xl transition active:scale-95">
+            Usar GPS
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast de Notificação -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-2xl shadow-xl"></div>
+
+  <!-- Leitor Interno de Notícias (Abre no próprio app) -->
+  <div id="readerModal" class="fixed inset-0 z-50 hidden flex-col bg-white dark:bg-slate-950 transition-opacity duration-200">
+    <!-- Topo fixo do leitor -->
+    <header class="sticky top-0 z-10 flex items-center justify-between gap-3 px-4 py-3 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+      <button id="btnCloseReader" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-semibold transition active:scale-95">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+        </svg>
+        Voltar
+      </button>
+
+      <span id="readerSource" class="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 truncate max-w-[45%]"></span>
+
+      <button id="btnReaderCopy" title="Copiar link" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition active:scale-95">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Conteúdo rolável da matéria -->
+    <div class="flex-1 overflow-y-auto">
+      <article class="max-w-2xl mx-auto px-4 py-6 pb-16 space-y-5">
+        <div class="rounded-3xl overflow-hidden bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <img id="readerImage" src="" alt="" class="w-full h-56 sm:h-72 object-cover" />
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+            <span id="readerCity" class="px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 font-semibold"></span>
+            <span id="readerDate"></span>
+          </div>
+          <h2 id="readerTitle" class="text-xl sm:text-2xl font-extrabold leading-tight text-slate-900 dark:text-white"></h2>
+        </div>
+
+        <div id="readerBody" class="text-sm sm:text-base leading-relaxed text-slate-700 dark:text-slate-300 space-y-4"></div>
+
+        <!-- Aviso e botão opcional para o portal original -->
+        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Leitura rápida dentro do <strong>Minha Cidade</strong>. Deseja ver a matéria completa no site de origem?
+          </p>
+          <a id="readerExternalLink" href="#" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition active:scale-95">
+            Abrir site original
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+            </svg>
+          </a>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ESTADO GLOBAL E CONFIGURAÇÕES
+    // =========================================================================
+    let currentReaderUrl = '';
+    const CATEGORIES = [
+      { id: 'geral', label: '🔥 Destaques', query: '' },
+      { id: 'redes', label: '📱 Instagram & TikTok', query: 'instagram OR tiktok' },
+      { id: 'politica', label: '🏛️ Política', query: 'política prefeitura' },
+      { id: 'transito', label: '🚗 Trânsito', query: 'trânsito acidente rodovia' },
+      { id: 'emprego', label: '💼 Empregos', query: 'vagas emprego concurso' },
+      { id: 'clima', label: '🌦️ Clima', query: 'tempo chuva previsão' },
+      { id: 'esporte', label: '⚽ Esportes', query: 'esporte futebol campeonato' },
+      { id: 'eventos', label: '🎉 Eventos', query: 'evento show agenda cultura' }
+    ];
+
+    const state = {
+      city: localStorage.getItem('mc_city') || 'São Paulo',
+      category: 'geral',
+      customSearch: '',
+      articles: []
+    };
+
+    // Referências do DOM
+    const el = {
+      currentCityLabel: document.getElementById('currentCityLabel'),
+      socialCityLabel: document.getElementById('socialCityLabel'),
+      socialLinks: document.getElementById('socialLinks'),
+      categoriesBar: document.getElementById('categoriesBar'),
+      newsGrid: document.getElementById('newsGrid'),
+      emptyState: document.getElementById('emptyState'),
+      statusBar: document.getElementById('statusBar'),
+      searchForm: document.getElementById('searchForm'),
+      searchInput: document.getElementById('searchInput'),
+      btnGps: document.getElementById('btnGps'),
+      btnTheme: document.getElementById('btnTheme'),
+      cityModal: document.getElementById('cityModal'),
+      btnOpenCityModal: document.getElementById('btnOpenCityModal'),
+      btnCloseCityModal: document.getElementById('btnCloseCityModal'),
+      cityForm: document.getElementById('cityForm'),
+      cityInput: document.getElementById('cityInput'),
+      btnModalGps: document.getElementById('btnModalGps'),
+      toast: document.getElementById('toast'),
+      readerModal: document.getElementById('readerModal'),
+      btnCloseReader: document.getElementById('btnCloseReader'),
+      btnReaderCopy: document.getElementById('btnReaderCopy'),
+      readerSource: document.getElementById('readerSource'),
+      readerImage: document.getElementById('readerImage'),
+      readerCity: document.getElementById('readerCity'),
+      readerDate: document.getElementById('readerDate'),
+      readerTitle: document.getElementById('readerTitle'),
+      readerBody: document.getElementById('readerBody'),
+      readerExternalLink: document.getElementById('readerExternalLink')
+    };
+
+    // =========================================================================
+    // UTILITÁRIOS DE INTERFACE (TOAST, STATUS, TEMA, SKELETON)
+    // =========================================================================
+    function renderSkeleton() {
+      el.emptyState.classList.add('hidden');
+      el.newsGrid.innerHTML = Array.from({ length: 6 }).map(() => `
+        <div class="bg-white dark:bg-slate-900 rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-sm animate-pulse">
+          <div class="h-44 w-full bg-slate-200 dark:bg-slate-800"></div>
+          <div class="p-5 space-y-3">
+            <div class="flex justify-between">
+              <div class="h-3 w-20 bg-slate-200 dark:bg-slate-800 rounded-full"></div>
+              <div class="h-3 w-12 bg-slate-200 dark:bg-slate-800 rounded-full"></div>
+            </div>
+            <div class="h-4 w-full bg-slate-200 dark:bg-slate-800 rounded-full"></div>
+            <div class="h-4 w-4/5 bg-slate-200 dark:bg-slate-800 rounded-full"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Leitor Interno de Notícias
+    window.openReader = function(index) {
+      const item = state.articles[index];
+      if (!item) return;
+
+      const cleanTitle = (item.title || 'Sem título').split(' - ').slice(0, -1).join(' - ') || item.title;
+      const source = item.author || (item.title && item.title.includes(' - ') ? item.title.split(' - ').pop() : 'Notícia Local');
+      const imageUrl = extractImage(item, index);
+      const fallbackUrl = getFallbackImage(index);
+      currentReaderUrl = item.link || '#';
+
+      el.readerSource.textContent = source;
+      el.readerCity.textContent = state.city;
+      el.readerDate.textContent = formatRelativeDate(item.pubDate);
+      el.readerTitle.textContent = cleanTitle;
+      el.readerImage.src = imageUrl;
+      el.readerImage.onerror = function() { this.onerror = null; this.src = fallbackUrl; };
+      el.readerExternalLink.href = currentReaderUrl;
+
+      // Limpa tags HTML perigosas/desnecessárias do resumo RSS
+      const tempDiv = document.createElement('div');
+      tempDiv.innerHTML = item.description || '';
+      const plainText = (tempDiv.textContent || tempDiv.innerText || '').trim();
+      el.readerBody.innerHTML = plainText
+        ? `<p>${plainText}</p>`
+        : `<p>Esta matéria foi publicada por <strong>${source}</strong> e está disponível para leitura completa no link abaixo.</p>`;
+
+      el.readerModal.classList.remove('hidden');
+      el.readerModal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    };
+
+    function closeReader() {
+      el.readerModal.classList.add('hidden');
+      el.readerModal.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    let toastTimer;
+    function showToast(message) {
+      el.toast.textContent = message;
+      el.toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.toast.classList.add('hidden'), 2800);
+    }
+
+    function showStatus(message) {
+      if (!message) {
+        el.statusBar.classList.add('hidden');
+        return;
+      }
+      el.statusBar.textContent = message;
+      el.statusBar.classList.remove('hidden');
+    }
+
+    function initTheme() {
+      const savedTheme = localStorage.getItem('mc_theme');
+      if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      }
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('mc_theme', isDark ? 'dark' : 'light');
+    }
+
+    // =========================================================================
+    // RENDERIZAÇÃO DE CATEGORIAS
+    // =========================================================================
+    function renderCategories() {
+      el.categoriesBar.innerHTML = CATEGORIES.map(cat => {
+        const active = cat.id === state.category && !state.customSearch;
+        const classes = active
+          ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20 border-blue-600'
+          : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800';
+        return `
+          <button
+            type="button"
+            onclick="selectCategory('${cat.id}')"
+            class="shrink-0 px-4 py-2 rounded-2xl border text-xs sm:text-sm font-semibold transition active:scale-95 ${classes}"
+          >
+            ${cat.label}
+          </button>
+        `;
+      }).join('');
+    }
+
+    window.selectCategory = function(catId) {
+      state.category = catId;
+      state.customSearch = '';
+      el.searchInput.value = '';
+      renderCategories();
+      fetchNews();
+    };
+
+    // =========================================================================
+    // ATALHOS PARA INSTAGRAM E TIKTOK LOCAIS
+    // =========================================================================
+    function renderSocialSection() {
+      if (!el.socialCityLabel || !el.socialLinks) return;
+      el.socialCityLabel.textContent = state.city;
+
+      const slug = state.city
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '');
+      const query = encodeURIComponent(state.city);
+
+      const links = [
+        {
+          label: 'Instagram',
+          sub: `#${slug}`,
+          url: `https://www.instagram.com/explore/tags/${slug}/`,
+          bg: 'from-pink-600 to-purple-600',
+          icon: '📸'
+        },
+        {
+          label: 'Reels / Perfis',
+          sub: `Notícias ${state.city}`,
+          url: `https://www.google.com/search?q=site:instagram.com+${query}+noticias`,
+          bg: 'from-rose-500 to-orange-500',
+          icon: '🔥'
+        },
+        {
+          label: 'TikTok',
+          sub: `Vídeos de ${state.city}`,
+          url: `https://www.tiktok.com/search?q=${query}`,
+          isTikTok: true,
+          tiktokQuery: state.city,
+          bg: 'from-slate-800 to-slate-950',
+          icon: '🎵'
+        },
+        {
+          label: 'TikTok Notícias',
+          sub: `Plantão local`,
+          url: `https://www.tiktok.com/search?q=${encodeURIComponent(state.city + ' noticias')}`,
+          isTikTok: true,
+          tiktokQuery: `${state.city} noticias`,
+          bg: 'from-cyan-600 to-blue-700',
+          icon: '⚡'
+        }
+      ];
+
+      el.socialLinks.innerHTML = links.map(item => {
+        if (item.isTikTok) {
+          const safeQ = item.tiktokQuery.replace(/'/g, "\\'");
+          return `
+            <button
+              type="button"
+              onclick="openTikTokApp('${safeQ}')"
+              class="text-left flex items-center gap-2.5 p-3 rounded-2xl bg-gradient-to-br ${item.bg} text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition active:scale-95"
+            >
+              <span class="text-lg shrink-0">${item.icon}</span>
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold truncate">${item.label}</div>
+                <div class="text-[10px] text-white/85 truncate">${item.sub}</div>
+              </div>
+            </button>
+          `;
+        }
+        return `
+          <a
+            href="${item.url}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="flex items-center gap-2.5 p-3 rounded-2xl bg-gradient-to-br ${item.bg} text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition active:scale-95"
+          >
+            <span class="text-lg shrink-0">${item.icon}</span>
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold truncate">${item.label}</div>
+              <div class="text-[10px] text-white/85 truncate">${item.sub}</div>
+            </div>
+          </a>
+        `;
+      }).join('');
+    }
+
+    // Abre diretamente o aplicativo do TikTok no celular (evita página web de login)
+    window.openTikTokApp = function(searchTerm) {
+      const encoded = encodeURIComponent(searchTerm);
+      const isAndroid = /android/i.test(navigator.userAgent);
+      const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+      if (isAndroid) {
+        // Usa Intent nativa do Android para forçar a abertura do app instalado
+        const intentUrl = `intent://search?keyword=${encoded}#Intent;scheme=snssdk1233;package=com.zhiliaoapp.musically;end`;
+        window.location.href = intentUrl;
+        showToast('Abrindo aplicativo do TikTok...');
+      } else if (isIOS) {
+        window.location.href = `snssdk1233://search?keyword=${encoded}`;
+        showToast('Abrindo aplicativo do TikTok...');
+      } else {
+        showToast('Abra este atalho no celular para abrir o app do TikTok.');
+      }
+    };
+
+    // Extrai a imagem do item RSS (thumbnail, enclosure ou tag <img> na descrição)
+    function extractImage(item, index) {
+      if (item.thumbnail && item.thumbnail.startsWith('http')) {
+        return item.thumbnail;
+      }
+      if (item.enclosure && item.enclosure.link && item.enclosure.link.startsWith('http')) {
+        return item.enclosure.link;
+      }
+      if (item.description) {
+        const match = item.description.match(/<img[^>]+src="([^">]+)"/i);
+        if (match && match[1] && match[1].startsWith('http')) {
+          return match[1];
+        }
+      }
+      return getFallbackImage(index);
+    }
+
+    // Gera uma imagem de reserva estilizada caso o feed não traga foto
+    function getFallbackImage(index) {
+      const palettes = [
+        ['1d4ed8', 'eff6ff'],
+        ['0f766e', 'f0fdfa'],
+        ['4338ca', 'eef2ff'],
+        ['b45309', 'fffbeb'],
+        ['0369a1', 'f0f9ff'],
+        ['334155', 'f8fafc']
+      ];
+      const [bg, fg] = palettes[index % palettes.length];
+      const label = encodeURIComponent(state.city);
+      return `https://placehold.co/600x360/${bg}/${fg}?text=${label}`;
+    }
+
+    function formatRelativeDate(dateStr) {
+      const date = new Date(dateStr);
+      if (isNaN(date.getTime())) return 'Recente';
+      const diffMin = Math.floor((Date.now() - date.getTime()) / 60000);
+      if (diffMin < 1) return 'Agora mesmo';
+      if (diffMin < 60) return `Há ${diffMin} min`;
+      const diffH = Math.floor(diffMin / 60);
+      if (diffH < 24) return `Há ${diffH}h`;
+      return date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+    }
+
+    function renderNews(items) {
+      if (!items || items.length === 0) {
+        el.newsGrid.innerHTML = '';
+        el.emptyState.classList.remove('hidden');
+        return;
+      }
+
+      el.emptyState.classList.add('hidden');
+      el.newsGrid.innerHTML = items.map((item, index) => {
+        const cleanTitle = (item.title || 'Sem título').split(' - ').slice(0, -1).join(' - ') || item.title;
+        const source = item.author || (item.title && item.title.includes(' - ') ? item.title.split(' - ').pop() : 'Notícia Local');
+        const safeUrl = item.link || '#';
+        const timeAgo = formatRelativeDate(item.pubDate);
+        const imageUrl = extractImage(item, index);
+        const fallbackUrl = getFallbackImage(index);
+
+        return `
+          <article onclick="openReader(${index})" class="cursor-pointer group flex flex-col justify-between bg-white dark:bg-slate-900 rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+            <div>
+              <!-- Imagem de Capa da Notícia -->
+              <div class="block relative h-44 w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+                <img
+                  src="${imageUrl}"
+                  alt="${cleanTitle.replace(/"/g, '&quot;')}"
+                  loading="lazy"
+                  onerror="this.onerror=null;this.src='${fallbackUrl}';"
+                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                />
+                <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-slate-900/75 backdrop-blur-sm text-white text-[11px] font-semibold max-w-[75%] truncate">
+                  ${source}
+                </span>
+              </div>
+
+              <div class="p-5 pb-3 space-y-2.5">
+                <div class="flex items-center justify-between gap-2 text-[11px] font-medium text-slate-400">
+                  <span>${state.city}</span>
+                  <span>${timeAgo}</span>
+                </div>
+
+                <h3 class="text-sm sm:text-base font-bold leading-snug text-slate-900 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors line-clamp-3">
+                  ${cleanTitle}
+                </h3>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 px-5 py-3.5 mt-1 border-t border-slate-100 dark:border-slate-800/80">
+              <button type="button" onclick="event.stopPropagation(); openReader(${index})" class="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline">
+                Ler aqui no app
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+                </svg>
+              </button>
+              <button
+                type="button"
+                onclick="event.stopPropagation(); copyNewsLink('${safeUrl.replace(/'/g, "\\'")}')"
+                title="Copiar link"
+                class="p-2 rounded-xl text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-800 transition"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+                </svg>
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // Copiar link compatível com iframes e navegadores móveis
+    window.copyNewsLink = function(url) {
+      const temp = document.createElement('textarea');
+      temp.value = url;
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast('Link copiado!');
+      } catch (e) {
+        showToast('Não foi possível copiar.');
+      }
+      document.body.removeChild(temp);
+    };
+
+    // =========================================================================
+    // BUSCA AUTOMÁTICA DE NOTÍCIAS (GOOGLE NEWS RSS -> JSON)
+    // =========================================================================
+    async function fetchNews() {
+      updateHeaderCity();
+      renderSkeleton();
+      showStatus('');
+
+      const catObj = CATEGORIES.find(c => c.id === state.category) || CATEGORIES[0];
+      const searchParts = [state.city];
+      if (state.customSearch) {
+        searchParts.push(state.customSearch);
+      } else if (catObj.query) {
+        searchParts.push(catObj.query);
+      }
+
+      const fullQuery = encodeURIComponent(searchParts.join(' '));
+      const rssUrl = `https://news.google.com/rss/search?q=${fullQuery}&hl=pt-BR&gl=BR&ceid=BR:pt-419`;
+      const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}&count=25`;
+
+      try {
+        const res = await fetch(apiUrl);
+        if (!res.ok) throw new Error('Falha ao buscar feed');
+        const data = await res.json();
+
+        if (data.status !== 'ok' || !Array.isArray(data.items)) {
+          throw new Error('Feed inválido');
+        }
+
+        state.articles = data.items;
+        localStorage.setItem('mc_cache_' + state.city, JSON.stringify(data.items));
+        renderNews(data.items);
+      } catch (err) {
+        // Fallback para cache local se estiver sem internet
+        const cached = localStorage.getItem('mc_cache_' + state.city);
+        if (cached) {
+          renderNews(JSON.parse(cached));
+          showStatus('Mostrando notícias salvas offline. Verifique sua conexão para atualizar.');
+        } else {
+          renderNews([]);
+          showStatus('Não foi possível carregar as notícias agora. Tente novamente em instantes.');
+        }
+      }
+    }
+
+    function updateHeaderCity() {
+      el.currentCityLabel.textContent = state.city;
+      renderSocialSection();
+    }
+
+    // =========================================================================
+    // GEOLOCALIZAÇÃO AUTOMÁTICA (GPS -> NOME DA CIDADE)
+    // =========================================================================
+    function detectCityByGps() {
+      if (!navigator.geolocation) {
+        showToast('Seu navegador não suporta GPS.');
+        return;
+      }
+
+      showToast('Detectando sua cidade...');
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          try {
+            const { latitude, longitude } = pos.coords;
+            const res = await fetch(
+              `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&accept-language=pt-BR`
+            );
+            const data = await res.json();
+            const city =
+              data.address.city ||
+              data.address.town ||
+              data.address.municipality ||
+              data.address.village;
+
+            if (city) {
+              setCity(city);
+              closeCityModal();
+              showToast(`Cidade atualizada: ${city}`);
+            } else {
+              showToast('Não conseguimos identificar o nome da cidade.');
+            }
+          } catch (e) {
+            showToast('Erro ao consultar localização.');
+          }
+        },
+        () => {
+          showToast('Permissão de GPS negada. Escolha manualmente.');
+        },
+        { timeout: 10000 }
+      );
+    }
+
+    function setCity(newCity) {
+      const cleaned = newCity.trim();
+      if (!cleaned) return;
+      state.city = cleaned;
+      localStorage.setItem('mc_city', cleaned);
+      fetchNews();
+    }
+
+    // =========================================================================
+    // MODAL E EVENTOS
+    // =========================================================================
+    function openCityModal() {
+      el.cityInput.value = state.city;
+      el.cityModal.classList.remove('hidden');
+      el.cityModal.classList.add('flex');
+      el.cityInput.focus();
+    }
+
+    function closeCityModal() {
+      el.cityModal.classList.add('hidden');
+      el.cityModal.classList.remove('flex');
+    }
+
+    el.btnOpenCityModal.addEventListener('click', openCityModal);
+    el.btnCloseCityModal.addEventListener('click', closeCityModal);
+    el.btnCloseReader.addEventListener('click', closeReader);
+    el.btnReaderCopy.addEventListener('click', () => {
+      if (currentReaderUrl) window.copyNewsLink(currentReaderUrl);
+    });
+    el.cityModal.addEventListener('click', (e) => {
+      if (e.target === el.cityModal) closeCityModal();
+    });
+
+    el.cityForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      setCity(el.cityInput.value);
+      closeCityModal();
+      showToast(`Buscando notícias de ${el.cityInput.value.trim()}`);
+    });
+
+    el.btnGps.addEventListener('click', detectCityByGps);
+    el.btnModalGps.addEventListener('click', detectCityByGps);
+    el.btnTheme.addEventListener('click', toggleTheme);
+
+    el.searchForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.customSearch = el.searchInput.value.trim();
+      renderCategories();
+      fetchNews();
+    });
+
+    // Inicialização
+    initTheme();
+    renderCategories();
+    fetchNews();
+  </script>
+</body>
+</html>
+```
